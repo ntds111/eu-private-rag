@@ -42,7 +42,7 @@ There is **one coordinator for the whole project**, not one per person. More coo
 | **PR** | A pull request: "please merge my branch into `main`" |
 | **Contract** | The shared basics everything depends on: data schema, API types, routes, design tokens. It's built and merged **first** |
 | **Coordinator** | A Claude Code session (Opus) that plans, starts worker agents, collects their results and merges after your OK |
-| **Worker** | An agent the coordinator started for one task, with a role: builder, reviewer, security, designer or researcher (`.agents/roles/`) |
+| **Worker** | An agent the coordinator started for one task, with a role: architect, builder, reviewer, security or researcher (`.agents/roles/`) |
 | **Run** | Orca's container for one batch of coordinator tasks and workers |
 
 ### 2.3 How one task flows, click by click
