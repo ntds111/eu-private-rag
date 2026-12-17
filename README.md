@@ -4,6 +4,10 @@
 
 **Status:** demo pipeline built (CLI plus one FastAPI page); the full design is in [docs/PLAN.md](docs/PLAN.md) and the demo scope in [docs/DEMO_PLAN.md](docs/DEMO_PLAN.md).
 
+![Demo page: the original supplier call next to what the AI sees, with generalised secrets highlighted, the ask box and the audit log](docs/images/demo-screenshot.png)
+
+*The demo page with synthetic data: the original (left) and what the AI sees (right). Supplier names, prices, percentages, volumes and dates are generalised; the audit log records IDs and categories only.*
+
 ## The problem
 
 Companies want to ask an LLM about their own emails and meeting notes, but those documents are full of things that must not leak: unreleased product plans, prices and margins, deal terms, M&A talks, proprietary processes. Most redaction tools look for personal data such as names and IBANs. Trade secrets are fuzzier: "Project Falcon ships on 3 March at €49" contains no personal data, yet it is exactly what must not leave the company.
