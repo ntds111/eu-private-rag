@@ -1,0 +1,4 @@
+# Gitignored files to copy into every new worktree (Claude Code --worktree, subagent worktrees, desktop app
+# sessions; Orca reads this file too). .gitignore syntax; only files that are ALSO gitignored are copied.
+.env
+.env.local
