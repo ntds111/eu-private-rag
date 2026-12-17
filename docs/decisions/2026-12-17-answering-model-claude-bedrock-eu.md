@@ -1,6 +1,6 @@
 # Answering model: Claude on AWS Bedrock, EU region
 
-**Status:** decided by a human, 2026-12-17
+**Status:** superseded by `2026-12-17-eu-only-product-stack.md` (Mistral API). Originally decided by a human, 2026-12-17.
 
 **Decision:** The answering LLM is Claude, called through AWS Bedrock in an EU region (Frankfurt `eu-central-1` or Ireland `eu-west-1`). Screened text may leave the machine only to this endpoint.
 
