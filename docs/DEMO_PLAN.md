@@ -1,11 +1,11 @@
 # Demo plan: a privacy-safe RAG pipeline on MongoDB in about 4 hours
 
-Dec 17, 2026 · for tomorrow's demo. This is a time-boxed subset of [PLAN.md](PLAN.md) and follows the decisions in `docs/decisions/2026-12-17-*`, above all [the EU-only stack](decisions/2026-12-17-eu-only-product-stack.md). Anything not listed here is out of scope for the demo.
+Dec 17, 2026 · for tomorrow's demo. This is a time-boxed subset of [PLAN.md](PLAN.md) and follows the decisions in `docs/decisions/2026-12-17-*`, above all [the EU-provider stack](decisions/2026-12-17-eu-only-product-stack.md). Anything not listed here is out of scope for the demo.
 
 ## The 2-minute story
 
 1. Show one synthetic email from "Acme Maschinenbau GmbH": *"Project Falcon ships on 3 March at €49, margin 32%. Talks with Bosch about an acquisition continue."*
-2. Run the pipeline. In the Atlas UI, `raw_documents` holds only the Fernet-encrypted original, while `chunks` holds only *"An unreleased product ships in Q1 at a confidential price, margin [confidential]."* The M&A sentence never reaches `chunks`.
+2. Run the pipeline. In the Atlas UI, `raw_documents` holds only the Fernet-encrypted original, while `chunks` holds only *"An unreleased product ships in Q1 at a confidential price, margin a confidential percentage."* The M&A sentence never reaches `chunks`.
 3. Ask: **"What did we discuss with suppliers in Q1?"** `$vectorSearch` finds the relevant screened chunks, `mistral-embed` embeddings feed it, and the Mistral API (`mistral-small-latest`) answers with citations and a note that content was withheld.
 4. Show the vault: in the web page the original sits side by side with the screened text (an audited view), and a user clicks **Reveal** on a generalised span to see that one original. Both are written to `audit_log`, which never contains the original text.
 5. Closing line: *"A full RAG pipeline on MongoDB, and the model never saw a single secret."*
@@ -15,7 +15,7 @@ Dec 17, 2026 · for tomorrow's demo. This is a time-boxed subset of [PLAN.md](PL
 ```mermaid
 flowchart LR
   A[data/synthetic/*.md] -->|1 ingest, opaque doc-NN IDs| R[(raw_documents, encrypted)]
-  R -->|2 screen: regex + glossary + policy| G[generalise / block]
+  R -->|2 screen: regex + glossary + policy| G[generalise / withhold sentence]
   G -->|originals, Fernet-encrypted| V[(secret_vault)]
   G -->|3 chunk + embed| C[(chunks + vector index)]
   Q[question] -->|screen + embed| S[4 $vectorSearch]
@@ -33,7 +33,7 @@ flowchart LR
 
 ## Infrastructure
 
-Every service that receives data is EU-based or EU-hosted. Only screened text and screened questions go to Mistral.
+The providers are EU-based: MongoDB Atlas hosted in AWS Frankfurt, and Mistral AI (a French company). Mistral's data-processing location and retention terms are still to be verified. Only screened text and screened questions go to Mistral.
 
 - **MongoDB:** Atlas free M0 in AWS Frankfurt (`eu-central-1`), with Atlas Vector Search index `chunks_vector` on `eu_private_rag.chunks` (created by `just index`). Local Atlas Docker (`mongodb/mongodb-atlas-local`) is for tests later; only `MONGODB_URI` differs. *Verify the image tag and pin it before use.*
 - **Embeddings:** Mistral `mistral-embed`, 1024 dims.
@@ -67,8 +67,8 @@ tests/           # test_screening.py, test_pipeline.py (fakes, no network)
 |---|---|---|
 | 0:00–0:25 | Scaffold: `uv`, `justfile`, `docker-compose.yml`, `.env.example` (`MONGODB_URI`, `MONGODB_DB`, `MISTRAL_API_KEY`, `VAULT_KEY`) | Atlas Frankfurt cluster created; `just test` runs |
 | 0:25–0:50 | Synthetic data | Each doc has at least one planted secret |
-| 0:50–1:40 | Domain and detectors: `domain/screening.py` and `domain/policy.py` | Unit tests pass: "€49" → "a confidential price", M&A blocks the chunk, no original span in output |
-| 1:40–2:20 | Mongo store, Fernet vault, ingest + screen + index end to end (tests use fakes) | `just ingest` fills the collections; no secrets in `chunks` |
+| 0:50–1:40 | Domain and detectors: `domain/screening.py` and `domain/policy.py` | Unit tests pass: "€49" → "a confidential price", M&A withholds the sentence, no original span in output |
+| 1:40–2:20 | Mongo store, Fernet vault, ingest + screen + index as one flow (tests use fakes) | `just ingest` fills the collections; no secrets in `chunks` |
 | 2:20–2:55 | Mistral embedder and answerer, `just index`, `$vectorSearch`; run once against Atlas | A real question returns a cited answer from the CLI |
 | 2:55–3:30 | Web page: original vs screened, ask box, reveal button | Full story runs in the browser |
 | 3:30–4:00 | Rehearse, record a backup video, write a short README section | Story runs twice in a row without errors |
