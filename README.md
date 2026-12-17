@@ -2,7 +2,7 @@
 
 > Finds business secrets in internal documents before any AI model sees them, then answers questions over what is safe to share.
 
-**Status:** planning. The design is in [docs/PLAN.md](docs/PLAN.md); no pipeline code exists yet.
+**Status:** demo pipeline built (CLI plus one FastAPI page); the full design is in [docs/PLAN.md](docs/PLAN.md) and the demo scope in [docs/DEMO_PLAN.md](docs/DEMO_PLAN.md).
 
 ## The problem
 
@@ -36,16 +36,31 @@ The code follows Clean Architecture: business rules in `domain/` know nothing ab
 
 ## Tools and services
 
-| Technology | What we use it for | Where in the code | Status |
-|---|---|---|---|
-| Python 3.12 + uv | Language, dependency management | `pyproject.toml`, `uv.lock` | in use |
-| MongoDB + `pymongo[encryption]` | Only datastore: encrypted documents, vault, policies, review queue, vector search, audit log | `pyproject.toml` | dependency added |
-| Microsoft Presidio | Personal data detection | — | planned |
-| Ollama (local LLM) | Secret classifier and answering model; runs locally so secrets never leave the machine | — | planned |
-| sentence-transformers (`multilingual-e5-small`) | Embeddings for German and English | — | planned |
-| FastAPI | API for ingest, questions and reviews | — | planned |
+All services that receive data are EU-based or EU-hosted; only screened text leaves the machine. Claude is a development tool only (Claude Code) and never receives product data. See [the decision](docs/decisions/2026-12-17-eu-only-product-stack.md).
 
-Add a row whenever a new tool, API or service goes into the code.
+| Technology | What we use it for | Where in the code |
+|---|---|---|
+| MongoDB Atlas (free M0, AWS Frankfurt) + Atlas Vector Search | Only datastore: encrypted originals, vault, screened documents, chunks with the `chunks_vector` index, audit log; `$vectorSearch` retrieval | `adapters/mongo_store.py`, `config.py` |
+| Mistral API (`mistral-small-latest`, fallback `mistral-medium-latest`, `mistral-embed`) | Answers and 1024-dim embeddings, EU provider; IDs in [docs/models.md](docs/models.md) | `adapters/mistral_http.py`, `embedders.py`, `answerers.py`, `config.py` |
+| FastAPI + uvicorn | The demo web page and its JSON API | `web.py`, `static/index.html` |
+| pymongo + certifi | MongoDB driver; certifi supplies CA certificates for the Atlas TLS connection | `adapters/mongo_store.py` |
+| cryptography (Fernet) | Encrypts originals and vault entries with `VAULT_KEY` | `adapters/crypto.py` |
+| httpx | HTTP client for the Mistral API, with retry and fallback | `adapters/mistral_http.py` |
+| uv | Python 3.12 and dependency management | `pyproject.toml`, `uv.lock` |
+| just + pytest | Task runner and tests (fakes only, no network) | `justfile`, `tests/` |
+
+Paths are under `src/eu_private_rag/`. Planned, not yet built: Presidio, a local classifier, the review queue. Add a row whenever a new tool, API or service goes into the code.
+
+## Run the demo
+
+```bash
+cp .env.example .env   # set MONGODB_URI, MISTRAL_API_KEY, VAULT_KEY
+just index             # create the Atlas Vector Search index
+just ingest            # screen, encrypt, embed and index data/synthetic
+just ask "What did we discuss with suppliers in Q1?"
+just demo              # web page on http://localhost:8000
+just test              # unit tests
+```
 
 ## Setup
 

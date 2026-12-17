@@ -11,6 +11,6 @@
 **Order:**
 1. Thin slice: ingest → screen (regex + glossary) → index → answer, using in-memory fakes.
 2. Vault, with encryption, access control, audit and erasure.
-3. Real adapters: local Mongo, then Claude on Bedrock EU.
+3. Real adapters: local Mongo, then the Mistral API.
 
 **Why:** The reversible vault roughly doubles the security work, so other features make room for it.
