@@ -54,6 +54,15 @@ There is no single right balance. It depends on the document and why you ask.
 
 **Built today:** ingest → screen → vault → embed → Atlas `$vectorSearch` → answer, with MongoDB Atlas in Frankfurt and Mistral in France. One policy covers every document today; per-category triage is the next step.
 
+### 5. What’s next: from one policy to purpose-aware screening
+
+- **Triage by purpose.** Sort documents into categories, each with its own “may answer” and “never known” policy.
+- **A local classifier.** Catch secrets written in plain words, running locally so no text leaves to ask.
+- **Measure the leak rate.** A labelled test set, such as real contracts, scoring what slips through per category.
+- **Human review.** Borderline spans go to a reviewer; their verdicts grow the company glossary.
+- **Personal data and GDPR.** Detect names and IDs, and erase a person from the vault and the index on request.
+- **Production hardening.** Real sign-in for reveals, database-level encryption, and automatic re-indexing.
+
 ### The demo page
 
 ![Demo page: the original supplier call next to what the AI sees, with generalised secrets highlighted, the ask box and the audit log](docs/images/demo-screenshot.png)
