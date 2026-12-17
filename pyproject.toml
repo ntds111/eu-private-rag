@@ -1,19 +1,29 @@
 [project]
 name = "eu-private-rag"
 version = "0.1.0"
-description = "Add your description here"
+description = "Privacy-safe RAG on MongoDB Atlas: screens business secrets before any AI model sees them."
 readme = "README.md"
 authors = [
     { name = "Nurgul Tokzhanova", email = "ntokzhanova@gmail.com" }
 ]
 requires-python = ">=3.12"
 dependencies = [
-    "pymongo[encryption]>=4.20.3",
+    "certifi>=2026.11.20",
+    "cryptography>=51.0.1",
+    "fastapi>=0.168.1",
+    "httpx>=0.29.0",
+    "pymongo>=4.20.3",
+    "uvicorn>=0.58.0",
 ]
 
 [project.scripts]
-eu-private-rag = "eu_private_rag:main"
+eu-private-rag = "eu_private_rag.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.13.17,<0.14.0"]
 build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
