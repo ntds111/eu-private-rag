@@ -52,7 +52,7 @@ Already set up in this repo:
   - coordination: `fleet` (**not in the repo yet**: add your Orca orchestration skill to `.agents/skills/fleet/`. Until then, the Claude subagents in `.claude/agents/` cover the same roles)
 - **Claude Code project config** in `.claude/`:
   - `settings.json`: shared permission rules (deny / ask / allow) and the `guard-bash` hook
-  - `agents/`: builder, reviewer, security, designer and researcher subagents, wrapping `.agents/roles/`
+  - `agents/`: architect, builder, reviewer, security and researcher subagents, wrapping `.agents/roles/`
   - `skills/`: symlinks into `.agents/skills` (commit them)
 - **MCP configs** for Claude Code, Antigravity, opencode and Cursor, generated from `mcp/servers.json`:
   - on: `gemini-docs`, `tavily`
@@ -112,7 +112,7 @@ If a key ever lands in git: revoke it right away (for Gemini, at aistudio.google
 
 Open a Claude Code tab in Orca on the primary checkout and say, for example:
 
-> Use the fleet skill: build issue #12 (builder). In parallel, have a security reviewer and a designer look at the onboarding flow.
+> Use the fleet skill: build issue #12 (builder). In parallel, have a security reviewer look at the onboarding flow.
 
 The coordinator creates an Orca Run, tasks and workers, each in its own worktree. It wakes up when workers report back.
 - Role briefs live in `.agents/roles/`.

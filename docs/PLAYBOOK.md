@@ -39,7 +39,7 @@ You ──talk to──▶ Coordinator (Claude Code, Opus, in the main checkout)
 ## Without Orca: the same flow in Claude Code alone
 
 Orca is optional. Claude Code now has the pieces built in, and they read the same AGENTS.md, roles and guardrails:
-- **Subagents** (`.claude/agents/`): in one coordinator session, say "use the builder agent for #12 and the reviewer agent on its PR". Builder and designer get their own worktree automatically (`isolation: worktree`); reviewer and security are read-only.
+- **Subagents** (`.claude/agents/`): in one coordinator session, say "use the builder agent for #12 and the reviewer agent on its PR". Builder gets its own worktree automatically (`isolation: worktree`); reviewer and security are read-only.
 - **Parallel sessions:** `just wt 12-settings-page` in separate terminals (or the desktop app's parallel sessions). Each gets its own worktree under `.claude/worktrees/` with `.env` copied in.
 - **Bulk mechanical changes:** `/batch` fans one change out across many files in parallel worktrees.
 - **Issues to PRs while you sleep:** comment `@claude implement this` on an issue (`.github/workflows/claude.yml`), or start a Claude Code cloud session on the repo.
@@ -152,11 +152,10 @@ taking screenshots. Create an issue for each break, and tell me which ones block
 ## Phase 5: Polish and security (before each release)
 
 ```text
-Start three workers in parallel:
+Start two workers in parallel:
 1. security (claude Opus): run .agents/roles/security.md over the whole repo, enable and use
    the aikido MCP (just mcp-enable aikido), and fix every critical/high issue with a test.
-2. designer: polish the main user flow per .agents/roles/designer.md, with mobile and desktop screenshots.
-3. reviewer: check the README against docs/templates/PROJECT_README.md. Is every tool and
+2. reviewer: check the README against docs/templates/PROJECT_README.md. Is every tool and
    service in the table with a code location? Do the setup steps work from a clean clone?
 ```
 
