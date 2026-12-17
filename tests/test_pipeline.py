@@ -1,5 +1,7 @@
 """Use-case test with fakes: the AI side never receives an original secret."""
 
+from pathlib import Path
+
 from eu_private_rag.pipeline import Pipeline
 
 
@@ -33,11 +35,13 @@ class PlainCipher:
 class MemoryStore:
     last_retrieval = "memory"
 
-    def __init__(self): self.chunks, self.vault, self.raw, self.audits = [], {}, {}, []
+    def __init__(self):
+        self.chunks, self.vault, self.raw, self.audits = [], {}, {}, []
+        self.screened_titles = []
     def reset(self): self.__init__()
-    def save_raw(self, doc_id, title, body): self.raw[doc_id] = {"body_encrypted": body}
+    def save_raw(self, doc_id, title, body): self.raw[doc_id] = {"title": title, "body_encrypted": body}
     def save_vault_entry(self, span_id, doc_id, category, enc): self.vault[span_id] = {"doc_id": doc_id, "category": category, "original_encrypted": enc}
-    def save_screened(self, *args): pass
+    def save_screened(self, doc_id, title, *args): self.screened_titles.append(title)
     def save_chunks(self, chunks): self.chunks += chunks
     def audit(self, action, **fields): self.audits.append({"action": action, **fields})
     def get_vault_entry(self, span_id): return self.vault.get(span_id)
@@ -65,3 +69,26 @@ def test_document_ids_are_opaque(tmp_path):
     store = MemoryStore()
     Pipeline(RecordingEmbedder(), RecordingAnswerer(), PlainCipher(), store).ingest_folder(tmp_path)
     assert [c["doc_id"] for c in store.chunks] == ["doc-01"]
+
+
+def test_titles_are_screened_everywhere():
+    store = MemoryStore()
+    Pipeline(RecordingEmbedder(), RecordingAnswerer(), PlainCipher(), store).ingest_document(
+        "d1", "# Supplier call with Nordstahl AG, 14 January\n\nNordstahl AG raises the price.")
+    stored = [r["title"] for r in store.raw.values()] + store.screened_titles + [c["title"] for c in store.chunks]
+    assert stored
+    for title in stored:
+        assert "Nordstahl" not in title and "14 January" not in title
+    assert all("Nordstahl" not in c["text"] and "14 January" not in c["text"] for c in store.chunks)
+
+
+def test_synthetic_titles_leak_no_names():
+    store = MemoryStore()
+    p = Pipeline(RecordingEmbedder(), RecordingAnswerer(), PlainCipher(), store)
+    files = sorted((Path(__file__).parent.parent / "data" / "synthetic").glob("*.md"))
+    assert files
+    for i, f in enumerate(files):
+        p.ingest_document(f"d{i}", f.read_text(encoding="utf-8"))
+    for title in store.screened_titles:
+        for secret in ("Nordstahl", "Rheinguss", "Kessler", "Brandt", "Falcon", "Kestrel"):
+            assert secret not in title, (secret, title)
