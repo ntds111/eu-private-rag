@@ -1,2 +1,1 @@
-def main() -> None:
-    print("Hello from eu-private-rag!")
+"""eu-private-rag: screen business secrets, then retrieve and answer over safe text only."""

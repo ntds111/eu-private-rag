@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>eu-private-rag</title>
+<style>
+  :root { --bg:#0f1720; --panel:#16212c; --line:#26384a; --text:#e6edf3; --muted:#8aa0b4;
+          --gen:#1f6f4a; --gen-t:#b8f5d3; --blk:#7a2430; --blk-t:#ffd2d8; --acc:#00ed64; }
+  * { box-sizing:border-box } body { margin:0; font:15px/1.55 system-ui, sans-serif; background:var(--bg); color:var(--text) }
+  header { padding:14px 24px; border-bottom:1px solid var(--line); display:flex; gap:12px; align-items:center; flex-wrap:wrap }
+  header h1 { font-size:18px; margin:0 } .pill { font-size:12px; color:var(--muted); border:1px solid var(--line); border-radius:999px; padding:2px 10px }
+  button { background:var(--acc); color:#001e2b; border:0; border-radius:6px; padding:8px 14px; font-weight:600; cursor:pointer }
+  button:disabled { opacity:.6 }
+  main { display:grid; grid-template-columns:230px 1fr 1fr; gap:16px; padding:16px 24px }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px; min-width:0 }
+  .panel h2 { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:0 0 10px }
+  #docs div { padding:6px 8px; border-radius:6px; cursor:pointer; font-size:14px } #docs div:hover, #docs .on { background:#203044 }
+  .doc { white-space:pre-wrap } .gen { background:var(--gen); color:var(--gen-t); border-radius:4px; padding:0 4px; cursor:pointer }
+  .blk { background:var(--blk); color:var(--blk-t); border-radius:4px; padding:0 4px } .rev { background:#6b4e00; color:#ffe9a8; border-radius:4px; padding:0 4px }
+  .muted { color:var(--muted); font-size:13px } .legend span { margin-right:8px }
+  #ask { grid-column:2 / 4 } #ask input { width:100%; padding:10px; border-radius:6px; border:1px solid var(--line); background:#0b1219; color:var(--text); font-size:15px }
+  #answer { white-space:pre-wrap; margin-top:12px } .src { font-size:13px; color:var(--muted); border-top:1px solid var(--line); margin-top:10px; padding-top:8px }
+  #audit { grid-column:1 / 4 } #auditList { font:12px/1.6 ui-monospace, monospace; color:var(--muted); max-height:170px; overflow:auto }
+  @media (max-width:900px) { main { grid-template-columns:1fr; padding:16px } #ask, #audit { grid-column:auto } }
+</style>
+</head>
+<body>
+<header>
+  <h1>eu-private-rag</h1><span class="pill">MongoDB Atlas · Frankfurt</span><span class="pill" id="ai">Mistral · EU</span>
+  <span class="muted" id="counts"></span><span style="flex:1"></span>
+  <button id="ingestBtn" onclick="ingest()">Run pipeline</button>
+</header>
+<main>
+  <section class="panel"><h2>Documents</h2><div id="docs" class="muted">Click “Run pipeline”.</div></section>
+  <section class="panel"><h2>Original · encrypted at rest · view is audited</h2><div id="raw" class="doc muted">Select a document.</div></section>
+  <section class="panel"><h2>What the AI sees</h2>
+    <div class="muted legend"><span class="gen">generalised</span><span class="blk">withheld</span>click green to reveal (audited)</div>
+    <div id="screened" class="doc muted" style="margin-top:8px">—</div></section>
+  <section class="panel" id="ask"><h2>Ask the documents · RAG over screened text only</h2>
+    <form onsubmit="ask(event)"><input id="q" value="What did we discuss with suppliers in Q1?"></form>
+    <div id="answer" class="muted"></div></section>
+  <section class="panel" id="audit"><h2>Audit log · IDs and categories only, never secret text</h2><div id="auditList"></div></section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(path, opts) {
+  const r = await fetch(path, opts); const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.detail || ('HTTP ' + r.status)); return j;
+}
+async function ingest() {
+  const b = $('ingestBtn'); b.disabled = true; b.textContent = 'Screening · embedding · indexing…';
+  try {
+    const s = await api('/api/ingest', {method:'POST'});
+    $('counts').textContent = `${s.documents} docs · ${s.generalised} generalised · ${s.withheld} withheld · ${s.chunks} chunks in Atlas`;
+    await loadDocs();
+  } catch (e) { alert(e.message); }
+  b.disabled = false; b.textContent = 'Run pipeline'; refresh();
+}
+async function loadDocs() {
+  const docs = await api('/api/documents'); $('docs').classList.remove('muted');
+  $('docs').innerHTML = docs.map(d => `<div data-id="${esc(d._id)}">${esc(d.title)}${d.withheld_count ? ' 🔒' : ''}</div>`).join('');
+  document.querySelectorAll('#docs div').forEach(el => el.onclick = () => openDoc(el.dataset.id));
+}
+async function openDoc(id) {
+  document.querySelectorAll('#docs div').forEach(el => el.classList.toggle('on', el.dataset.id === id));
+  const [doc, raw] = await Promise.all([api('/api/documents/' + encodeURIComponent(id)), api(`/api/documents/${encodeURIComponent(id)}/raw`)]);
+  $('raw').classList.remove('muted'); $('raw').textContent = raw.text;
+  $('screened').classList.remove('muted');
+  $('screened').innerHTML = doc.segments.map(s => s.kind === 'generalised'
+      ? `<span class="gen" title="${esc(s.category)}" data-span="${esc(s.span_id)}">${esc(s.text)}</span>`
+      : s.kind === 'blocked' ? `<span class="blk" title="${esc(s.category)}">${esc(s.text)}</span>` : esc(s.text)).join('');
+  document.querySelectorAll('#screened .gen').forEach(el => el.onclick = () => reveal(el));
+  refresh();
+}
+async function reveal(el) {
+  try { const r = await api('/api/reveal/' + encodeURIComponent(el.dataset.span), {method:'POST'});
+        el.textContent = r.original; el.className = 'rev'; el.onclick = null; } catch (e) { alert(e.message); }
+  refresh();
+}
+async function ask(ev) {
+  ev.preventDefault(); $('answer').classList.add('muted'); $('answer').textContent = 'Screening question · embedding · $vectorSearch · asking Mistral…';
+  try {
+    const r = await api('/api/ask', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({question: $('q').value})});
+    $('answer').classList.remove('muted');
+    $('answer').innerHTML = `${esc(r.answer)}<div class="src">Question sent to ${esc(r.model)}: “${esc(r.question_sent)}”<br>Retrieval: ${esc(r.retrieval)} · embeddings: ${esc(r.embedder)}<br>Sources: ${r.sources.map(s => `${esc(s.doc_id)} (${s.score})`).join(', ')}${r.withheld_in_sources ? ` · ${r.withheld_in_sources} source(s) had content withheld` : ''}</div>`;
+  } catch (e) { $('answer').textContent = 'Error: ' + e.message; }
+  refresh();
+}
+async function refresh() {
+  try {
+    const s = await api('/api/status');
+    $('auditList').innerHTML = s.audit.map(a => esc(`${a.at}  ${a.action}  ` +
+      JSON.stringify(Object.fromEntries(Object.entries(a).filter(([k]) => k !== 'at' && k !== 'action'))))).join('<br>');
+    if (!$('counts').textContent && s.counts.chunks) $('counts').textContent = `${s.counts.screened_documents} docs · ${s.counts.secret_vault} secrets in vault · ${s.counts.chunks} chunks in Atlas`;
+  } catch (e) {}
+}
+api('/api/documents').then(d => d.length && loadDocs()).catch(() => {}); refresh();
+</script>
+</body>
+</html>
