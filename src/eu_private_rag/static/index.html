@@ -3,35 +3,56 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>eu-private-rag</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;500;600&display=swap">
 <style>
-  :root { --bg:#0f1720; --panel:#16212c; --line:#26384a; --text:#e6edf3; --muted:#8aa0b4;
-          --gen:#1f6f4a; --gen-t:#b8f5d3; --blk:#7a2430; --blk-t:#ffd2d8; --acc:#00ed64; }
-  * { box-sizing:border-box } body { margin:0; font:15px/1.55 system-ui, sans-serif; background:var(--bg); color:var(--text) }
-  header { padding:14px 24px; border-bottom:1px solid var(--line); display:flex; gap:12px; align-items:center; flex-wrap:wrap }
-  header h1 { font-size:18px; margin:0 } .pill { font-size:12px; color:var(--muted); border:1px solid var(--line); border-radius:999px; padding:2px 10px }
-  button { background:var(--acc); color:#001e2b; border:0; border-radius:6px; padding:8px 14px; font-weight:600; cursor:pointer }
-  button:disabled { opacity:.6 }
-  main { display:grid; grid-template-columns:230px 1fr 1fr; gap:16px; padding:16px 24px }
-  .panel { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px; min-width:0 }
-  .panel h2 { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:0 0 10px }
-  #docs div { padding:6px 8px; border-radius:6px; cursor:pointer; font-size:14px } #docs div:hover, #docs .on { background:#203044 }
-  .doc { white-space:pre-wrap } .gen { background:var(--gen); color:var(--gen-t); border-radius:4px; padding:0 4px; cursor:pointer }
-  .blk { background:var(--blk); color:var(--blk-t); border-radius:4px; padding:0 4px } .rev { background:#6b4e00; color:#ffe9a8; border-radius:4px; padding:0 4px }
-  .muted { color:var(--muted); font-size:13px } .legend span { margin-right:8px }
-  #ask { grid-column:2 / 4 } #ask input { width:100%; padding:10px; border-radius:6px; border:1px solid var(--line); background:#0b1219; color:var(--text); font-size:15px }
-  #answer { white-space:pre-wrap; margin-top:12px } .src { font-size:13px; color:var(--muted); border-top:1px solid var(--line); margin-top:10px; padding-top:8px }
-  #audit { grid-column:1 / 4 } #auditList { font:12px/1.6 ui-monospace, monospace; color:var(--muted); max-height:170px; overflow:auto }
-  @media (max-width:900px) { main { grid-template-columns:1fr; padding:16px } #ask, #audit { grid-column:auto } }
+  :root { --bg:#FDFDFB; --ink:#161616; --rule:#1E1E1E; --muted:#6E6E6E; --hair:#E4E2DA; --edge:#D9D6CC;
+          --gen:#DDEFE3; --gen-t:#0E5132; --blk:#F6DCDC; --blk-t:#8A1C24; --rev:#F7EBC8; --rev-t:#161616;
+          --serif:'Old Standard TT', Georgia, 'Times New Roman', serif; --sans:'Inter', system-ui, -apple-system, sans-serif; }
+  * { box-sizing:border-box }
+  body { margin:0; font:15px/1.6 var(--sans); background:var(--bg); color:var(--ink); -webkit-font-smoothing:antialiased }
+  header { background:#fff; border-bottom:1px solid var(--edge); padding:28px max(32px, calc((100% - 1248px)/2)) 24px; display:flex; gap:10px 28px; align-items:flex-end; flex-wrap:wrap }
+  .brand { display:flex; flex-direction:column; gap:6px }
+  .eyebrow { font:500 11px/1.4 var(--sans); text-transform:uppercase; letter-spacing:.3em; color:var(--muted) }
+  header h1 { font:400 clamp(34px,5vw,56px)/1.05 var(--serif); margin:0; letter-spacing:-.01em }
+  .labels { display:flex; flex-direction:column; gap:2px }
+  .spacer { flex:1 }
+  .muted { color:var(--muted); font-size:13px }
+  #counts { font:400 13px/1.5 var(--sans) }
+  button { font:400 14px var(--sans); background:none; color:var(--muted); border:0; padding:6px 2px; cursor:pointer }
+  button:hover:not(:disabled) { color:var(--ink); text-decoration:underline } button:focus-visible { outline:2px solid rgba(22,22,22,.3); outline-offset:2px }
+  .foot { grid-column:1 / 4; text-align:right } @media (max-width:900px) { .foot { grid-column:auto } }
+  button:disabled { opacity:.5; cursor:default }
+  main { max-width:1312px; margin:0 auto; display:grid; grid-template-columns:240px 1fr 1fr; gap:24px; align-items:stretch; padding:28px 32px 56px }
+  .panel { background:#fff; border:1px solid var(--edge); border-radius:12px; box-shadow:0 1px 2px rgba(0,0,0,.04); padding:22px 24px 24px; min-width:0 }
+  .panel h2 { font:500 11px/1.5 var(--sans); text-transform:uppercase; letter-spacing:.3em; color:var(--muted); margin:0 0 16px; padding-bottom:12px; border-bottom:1px solid var(--hair) }
+  #docs { max-height:60vh; overflow:auto } #docs div { padding:10px 12px; border-radius:8px; border:1px solid transparent; border-left:3px solid transparent; cursor:pointer; font:400 14px/1.4 var(--sans); color:var(--ink); transition:background .12s }
+  #docs div + div { margin-top:4px } #docs div:hover { background:#F4F4EF } #docs .on { background:#EEEEE6; border-color:var(--hair); border-left-color:var(--ink); font-weight:600 }
+  .doc { white-space:pre-wrap; font:400 15px/1.7 var(--sans); max-height:60vh; overflow:auto }
+  .gen { background:var(--gen); color:var(--gen-t); border-radius:4px; padding:1px 5px; cursor:pointer }
+  .blk { background:var(--blk); color:var(--blk-t); border-radius:4px; padding:1px 5px }
+  .rev { background:var(--rev); color:var(--rev-t); border-radius:4px; padding:1px 5px }
+  .legend { font:400 13px/1.8 var(--sans) } .legend span { margin-right:8px }
+  .doc.muted, #answer.muted { color:var(--muted) }
+  #ask { grid-column:2 / 4 }
+  #ask input { width:100%; padding:12px 16px; border-radius:10px; border:1px solid #BDBDB6; background:#fff; color:var(--ink); font:400 15px var(--sans); outline:none; transition:border-color .15s, box-shadow .15s }
+  #ask input:focus { border-color:var(--ink); box-shadow:0 0 0 3px rgba(22,22,22,.12) }
+  #answer { white-space:pre-wrap; font:400 16px/1.7 var(--sans) }
+  #answer:not(:empty) { background:#FAFAF7; border:1px solid var(--hair); border-radius:10px; padding:16px 18px; margin-top:16px }
+  #answer.muted { font-size:14px }
+  .src { font:400 12.5px/1.6 var(--sans); color:var(--muted); border-top:1px solid var(--hair); margin-top:14px; padding-top:10px }
+  #audit { grid-column:1 / 4 } #auditList { font:400 12px/22px ui-monospace, SFMono-Regular, Menlo, monospace; color:#4A4A4A; max-height:190px; overflow:auto; background:repeating-linear-gradient(to bottom, transparent 0, transparent 21px, var(--hair) 21px, var(--hair) 22px); border:1px solid var(--hair); border-radius:8px; padding:4px 12px; white-space:nowrap }
+  @media (max-width:900px) { header { padding:24px 20px 18px } main { grid-template-columns:1fr; padding:20px 16px 40px; gap:16px } #ask, #audit { grid-column:auto } .spacer { display:none } .panel { padding:18px 16px } .doc { max-height:50vh } #auditList { white-space:pre-wrap; overflow-wrap:anywhere } }
 </style>
 </head>
 <body>
 <header>
-  <h1>eu-private-rag</h1><span class="pill">MongoDB Atlas · Frankfurt</span><span class="pill" id="ai">Mistral · EU</span>
-  <span class="muted" id="counts"></span><span style="flex:1"></span>
-  <button id="ingestBtn" onclick="ingest()">Run pipeline</button>
+  <div class="brand"><span class="eyebrow">Private RAG demo</span><h1>eu-private-rag</h1></div>
+  <div class="labels"><span class="eyebrow">MongoDB Atlas · Frankfurt</span><span class="eyebrow" id="ai">Mistral · EU</span></div>
+  <span class="muted" id="counts"></span><span class="spacer"></span>
 </header>
 <main>
-  <section class="panel"><h2>Documents</h2><div id="docs" class="muted">Click “Run pipeline”.</div></section>
+  <section class="panel"><h2>Documents</h2><div id="docs" class="muted">No documents yet. Use “Re-ingest data” below.</div></section>
   <section class="panel"><h2>Original · encrypted at rest · view is audited</h2><div id="raw" class="doc muted">Select a document.</div></section>
   <section class="panel"><h2>What the AI sees</h2>
     <div class="muted legend"><span class="gen">generalised</span><span class="blk">withheld</span>click green to reveal (audited)</div>
@@ -40,6 +61,7 @@
     <form onsubmit="ask(event)"><input id="q" value="What did we discuss with suppliers in Q1?"></form>
     <div id="answer" class="muted"></div></section>
   <section class="panel" id="audit"><h2>Audit log · IDs and categories only, never secret text</h2><div id="auditList"></div></section>
+  <div class="foot"><button id="ingestBtn" onclick="ingest()">Re-ingest data</button></div>
 </main>
 <script>
 const $ = id => document.getElementById(id);
@@ -49,13 +71,14 @@ async function api(path, opts) {
   if (!r.ok) throw new Error(j.detail || ('HTTP ' + r.status)); return j;
 }
 async function ingest() {
-  const b = $('ingestBtn'); b.disabled = true; b.textContent = 'Screening · embedding · indexing…';
+  if (!confirm('Re-ingest wipes and rebuilds all data in MongoDB Atlas. Continue?')) return;
+  const b = $('ingestBtn'); b.disabled = true; b.textContent = 'Re-ingesting…';
   try {
     const s = await api('/api/ingest', {method:'POST'});
     $('counts').textContent = `${s.documents} docs · ${s.generalised} generalised · ${s.withheld} withheld · ${s.chunks} chunks in Atlas`;
     await loadDocs();
   } catch (e) { alert(e.message); }
-  b.disabled = false; b.textContent = 'Run pipeline'; refresh();
+  b.disabled = false; b.textContent = 'Re-ingest data'; refresh();
 }
 async function loadDocs() {
   const docs = await api('/api/documents'); $('docs').classList.remove('muted');
