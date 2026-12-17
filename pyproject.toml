@@ -3,8 +3,9 @@ name = "eu-private-rag"
 version = "0.1.0"
 description = "Privacy-safe RAG on MongoDB Atlas: screens business secrets before any AI model sees them."
 readme = "README.md"
+license = { file = "LICENSE" }
 authors = [
-    { name = "Nurgul Tokzhanova", email = "ntokzhanova@gmail.com" }
+    { name = "Nurgul Tokzhanova", email = "74506057+ntds111@users.noreply.github.com" }
 ]
 requires-python = ">=3.12"
 dependencies = [

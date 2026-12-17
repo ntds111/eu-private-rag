@@ -91,3 +91,7 @@ This repo is set up for several coding agents working in parallel. Start with [S
 ## Evaluation
 
 Planned: a labelled set of synthetic documents with injected secrets, and an eval script reporting precision, recall and leak rate per secret category.
+
+## Licence
+
+All rights reserved. Visible publicly only for evaluation by the Buildathon judges. See LICENSE.
