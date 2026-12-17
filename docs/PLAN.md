@@ -2,6 +2,14 @@
 
 Dec 16, 2026 · @Nurgul
 
+> **Superseded in part (2026-12-17).** These decisions in `docs/decisions/` override this plan where they conflict:
+> - no clearance levels in v1;
+> - answering model is Claude on AWS Bedrock, EU region (not Ollama or Mistral);
+> - local MongoDB now, Atlas EU later;
+> - reversible vault in v1;
+> - Dagster, Streamlit, SetFit and the local-LLM classifier moved to later;
+> - ADRs go in `docs/decisions/`, and commands use `just`.
+
 ## Summary
 
 Build **eu-private-rag**: a pipeline that finds *business secrets* in internal documents before any AI model sees them. These include unreleased product plans, pricing and margins, deal terms, M&A talks and proprietary processes. It then generalises or blocks them and answers questions over what is safe to share. Personal data is still handled (Presidio), but it is one detector among several, not the headline.
