@@ -43,7 +43,7 @@ There is no single right balance. It depends on the document and why you ask.
 - **Retrieval is the easy part.** Atlas `$vectorSearch` worked on the first run. Deciding what goes into the index is the real work.
 - **Generalising keeps answers useful.** “a steel supplier” and “a confidential price” still let the model answer.
 - **Screen the question too.** “Nordstahl” in a question becomes “a steel supplier” before it is embedded.
-- **Test for leaks, not just features.** Tests check that no secret reaches the model, the index or the audit log.
+- **Test for leaks, not just features.** Tests check that no caught value reaches the model, the index or the audit log.
 - **Policy is a product decision.** The pipeline enforces rules. Someone in the company has to own them.
 
 ### 4. Solution: triage by business purpose, then screen
@@ -54,7 +54,7 @@ There is no single right balance. It depends on the document and why you ask.
 | Product roadmap | Product areas, timing by quarter | Codenames, launch dates, target costs |
 | Board and M&A | Nothing: never indexed | Everything |
 
-**Built today:** ingest → screen → vault → embed → Atlas `$vectorSearch` → answer, on EU-based providers: MongoDB Atlas hosted in AWS Frankfurt, and Mistral AI (a French company). Mistral’s data-processing location and retention terms are still to be verified. One policy covers every document today; per-category triage is the next step.
+**Built today:** ingest → screen → vault → embed (`mistral-embed`) → Atlas `$vectorSearch` → answer (Mistral chat). The models see only screened text: names, prices, dates and other values the screen catches never reach them. Atlas (AWS Frankfurt) stores the screened text and its vectors in `chunks`; originals stay encrypted in `raw_documents` and `secret_vault`. One policy covers every document today; per-category triage is next. The providers are EU-based: MongoDB Atlas hosted in AWS Frankfurt, and Mistral AI (a French company). Mistral’s data-processing location and retention terms are still to be verified.
 
 ### 5. What’s next: from one policy to purpose-aware screening
 
@@ -107,11 +107,11 @@ The code follows Clean Architecture: `domain/` is pure (screening and policy, no
 
 ## Tools and services
 
-The providers are EU-based: MongoDB Atlas hosted in AWS Frankfurt, and Mistral AI (a French company). Mistral’s data-processing location and retention terms are still to be verified. Only screened text leaves the machine. Claude is a development tool only (Claude Code) and never receives product data. See [the decision](docs/decisions/2026-12-17-eu-only-product-stack.md).
+The providers are EU-based: MongoDB Atlas hosted in AWS Frankfurt, and Mistral AI (a French company). Mistral’s data-processing location and retention terms are still to be verified. Only screened text is sent to the models: names, prices, dates and other values the screen catches never reach them. Claude is a development tool only (Claude Code) and never receives product data. See [the decision](docs/decisions/2026-12-17-eu-only-product-stack.md).
 
 | Technology | What we use it for | Where in the code |
 |---|---|---|
-| MongoDB Atlas (free M0, AWS Frankfurt) + Atlas Vector Search | Only datastore: encrypted originals, vault, screened documents, chunks with the `chunks_vector` index, audit log; `$vectorSearch` retrieval | `adapters/mongo_store.py`, `config.py` |
+| MongoDB Atlas (free M0, AWS Frankfurt) + Atlas Vector Search | Only datastore: encrypted originals, vault, screened documents, chunks with the `chunks_vector` index (`chunks` holds the screened text, its 1024-dimension `mistral-embed` vector, the opaque doc ID and the screened title), audit log; `$vectorSearch` retrieval | `adapters/mongo_store.py`, `config.py` |
 | Mistral API (`mistral-small-latest`, fallback `mistral-medium-latest`, `mistral-embed`) | Answers and 1024-dim embeddings, EU provider; IDs in [docs/models.md](docs/models.md) | `adapters/mistral_http.py`, `embedders.py`, `answerers.py`, `config.py` |
 | FastAPI + uvicorn | The demo web page and its JSON API | `web.py`, `static/index.html` |
 | pymongo + certifi | MongoDB driver; certifi supplies CA certificates for the Atlas TLS connection | `adapters/mongo_store.py` |
@@ -163,7 +163,8 @@ This repo is set up for several coding agents working in parallel. Start with [S
 - The audit log records IDs and categories only, never original text. It is not enforced as append-only.
 - Questions are screened before they are embedded or sent to the model.
 - Document IDs are opaque (`doc-01`) and titles are screened.
-- Leak tests check that no secret reaches the model, the index or the audit log (`tests/test_pipeline.py`).
+- Leak tests check that no caught value reaches the model, the index or the audit log (`tests/test_pipeline.py`).
+- Embeddings are computed only from screened text, so even text recovered from a vector would only contain the generalised wording (for example “a steel supplier”).
 
 **Planned:**
 
