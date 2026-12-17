@@ -43,7 +43,8 @@ class Pipeline:
         return stats
 
     def ingest_document(self, doc_id: str, text: str) -> dict:
-        title = text.splitlines()[0].lstrip("# ").strip()
+        raw_title = text.splitlines()[0].lstrip("# ").strip()
+        title = screen(raw_title).safe_text  # titles are stored and shown in the UI: never keep the original
         self.store.save_raw(doc_id, title, self.cipher.encrypt(text))
         screened = screen(text)
 
