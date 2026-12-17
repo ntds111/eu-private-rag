@@ -4,6 +4,62 @@
 
 **Status:** demo pipeline built (CLI plus one FastAPI page); the full design is in [docs/PLAN.md](docs/PLAN.md) and the demo scope in [docs/DEMO_PLAN.md](docs/DEMO_PLAN.md).
 
+## Demo: what counts as a business secret?
+
+### 1. The problem
+
+**AI needs your documents. EU law doesn’t list which parts are secret.**
+
+The EU Trade Secrets Directive (2016/943, Art. 2(1)) uses three tests, not categories:
+
+| Test | Meaning |
+| --- | --- |
+| Secret | Not generally known or readily accessible |
+| Valuable | Its commercial value comes from being secret |
+| Protected | The holder takes reasonable steps to keep it secret |
+
+“€49 per unit” is secret before launch and public on the price list. Context decides; a rule only sees the words.
+
+### 2. Insight: privacy vs. usefulness
+
+**Rules remove the values. The strategy still shows.**
+
+Real demo answer to “What is our strategy for next year?”:
+
+> “…reducing dependency on single suppliers by engaging alternative casting suppliers… price-adjustment clauses tied to public steel indices… launch an unreleased product line of next-generation gear motors in Q3…”
+
+No names, prices or exact dates, yet the plan is there.
+
+- **Redact more:** answers get vague, and the AI stops being worth asking.
+- **Redact less:** useful answers, but the strategy and its intent slip through.
+
+There is no single right balance. It depends on the document and why you ask.
+
+### 3. Insight: building the pipeline
+
+- **Leaks hide in metadata.** File names in document IDs and unscreened titles reached the model and the screen. Both are fixed and tested.
+- **Retrieval is the easy part.** Atlas `$vectorSearch` worked on the first run. Deciding what goes into the index is the real work.
+- **Generalising keeps answers useful.** “a steel supplier” and “a confidential price” still let the model answer.
+- **Screen the question too.** “Nordstahl” in a question becomes “a steel supplier” before it is embedded.
+- **Test for leaks, not just features.** Tests check that no secret reaches the model, the index or the audit log.
+- **Policy is a product decision.** The pipeline enforces rules. Someone in the company has to own them.
+
+### 4. Solution: triage by business purpose, then screen
+
+| Document category | AI may answer | Never known |
+| --- | --- | --- |
+| Procurement notes | Topics, suppliers by role, next steps | Supplier names, prices, volumes |
+| Product roadmap | Product areas, timing by quarter | Codenames, launch dates, target costs |
+| Board and M&A | Nothing: never indexed | Everything |
+
+**Built today:** ingest → screen → vault → embed → Atlas `$vectorSearch` → answer, with MongoDB Atlas in Frankfurt and Mistral in France. One policy covers every document today; per-category triage is the next step.
+
+### The demo page
+
+![Demo page: the original supplier call next to what the AI sees, with generalised secrets highlighted, the ask box and the audit log](docs/images/demo-screenshot.png)
+
+*Synthetic data. Left: the original, encrypted at rest and audited when viewed. Right: what the AI sees, with supplier names, prices, percentages, volumes and dates generalised. Below: the ask box and the audit log, which records IDs and categories only.*
+
 ## The problem
 
 Companies want to ask an LLM about their own emails and meeting notes, but those documents are full of things that must not leak: unreleased product plans, prices and margins, deal terms, M&A talks, proprietary processes. Most redaction tools look for personal data such as names and IBANs. Trade secrets are fuzzier: "Project Falcon ships on 3 March at €49" contains no personal data, yet it is exactly what must not leave the company.
