@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+.env
+.env.local
+.env.*.local
+*.db
+.pytest_cache/
+.DS_Store
+out/
+# Google service account keys belong outside the repo; this guards against accidents
+*service-account*.json
+# Claude Code: per-user settings, personal instructions, default worktree folder
+.claude/settings.local.json
+CLAUDE.local.md
+.claude/worktrees/

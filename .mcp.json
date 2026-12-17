@@ -1,0 +1,21 @@
+{
+  "mcpServers": {
+    "gemini-docs": {
+      "type": "http",
+      "url": "https://gemini-api-docs-mcp.dev"
+    },
+    "tavily": {
+      "type": "stdio",
+      "command": "bash",
+      "args": [
+        "-c",
+        "exec \"$(git rev-parse --show-toplevel)/scripts/mcp/with-env.sh\" \"$@\"",
+        "mcp-tavily",
+        "--require=TAVILY_API_KEY",
+        "npx",
+        "-y",
+        "tavily-mcp@0.2.22"
+      ]
+    }
+  }
+}

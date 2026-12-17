@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "gemini-docs": {
+      "url": "https://gemini-api-docs-mcp.dev"
+    },
+    "tavily": {
+      "command": "bash",
+      "args": [
+        "${workspaceFolder}/scripts/mcp/with-env.sh",
+        "--require=TAVILY_API_KEY",
+        "npx",
+        "-y",
+        "tavily-mcp@0.2.22"
+      ]
+    }
+  }
+}

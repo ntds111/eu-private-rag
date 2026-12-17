@@ -1,0 +1,33 @@
+# Secret and vulnerability scan on every push to main and every PR.
+name: Security scan
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+  # gitleaks-action lists the PR's commits through the API
+  pull-requests: read
+jobs:
+  gitleaks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  trivy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          scanners: vuln,secret,misconfig
+          skip-dirs: node_modules,.venv
+          severity: CRITICAL,HIGH
+          exit-code: "1"
